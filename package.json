@@ -1,0 +1,28 @@
+{
+    "name": "apps-log-ui-tester",
+    "version": "1.0.0",
+    "description": "A web application to simulate high logging throughput for testing log UI systems",
+    "main": "server.js",
+    "scripts": {
+        "start": "node server.js",
+        "dev": "node server.js"
+    },
+    "keywords": [
+        "logging",
+        "simulation",
+        "testing",
+        "performance",
+        "web",
+        "ui"
+    ],
+    "author": "",
+    "license": "MIT",
+    "dependencies": {
+        "express": "^4.18.2",
+        "socket.io": "^4.7.4",
+        "chalk": "^4.1.2"
+    },
+    "engines": {
+        "node": ">=14.0.0"
+    }
+}

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apps Log UI Tester</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-stream"></i> Apps Log UI Tester</h1>
+            <p>Simulate high logging throughput for testing log UI systems</p>
+        </header>
+
+        <div class="controls-section">
+            <div class="card">
+                <h2><i class="fas fa-cogs"></i> Controls</h2>
+                <div class="control-group">
+                    <div class="input-group">
+                        <label for="logRate">Logs per second:</label>
+                        <input type="number" id="logRate" min="1" max="10000" value="100" placeholder="Enter rate">
+                    </div>
+                    <div class="button-group">
+                        <button id="startBtn" class="btn btn-start">
+                            <i class="fas fa-play"></i> Start
+                        </button>
+                        <button id="stopBtn" class="btn btn-stop" disabled>
+                            <i class="fas fa-stop"></i> Stop
+                        </button>
+                    </div>
+                </div>
+                <div class="quick-rates">
+                    <span class="quick-rate-label">Quick rates:</span>
+                    <button class="btn btn-small btn-secondary" data-rate="10">10/s</button>
+                    <button class="btn btn-small btn-secondary" data-rate="100">100/s</button>
+                    <button class="btn btn-small btn-secondary" data-rate="500">500/s</button>
+                    <button class="btn btn-small btn-secondary" data-rate="1000">1K/s</button>
+                    <button class="btn btn-small btn-secondary" data-rate="5000">5K/s</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <div class="card">
+                <h2><i class="fas fa-chart-line"></i> Statistics</h2>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="logCount">0</div>
+                        <div class="stat-label">Total Logs</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="actualRate">0</div>
+                        <div class="stat-label">Actual Rate (logs/s)</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="targetRate">0</div>
+                        <div class="stat-label">Target Rate (logs/s)</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="duration">0</div>
+                        <div class="stat-label">Duration (s)</div>
+                    </div>
+                </div>
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Stopped</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="logs-section">
+            <div class="card">
+                <div class="logs-header">
+                    <h2><i class="fas fa-file-alt"></i> Live Logs</h2>
+                    <div class="logs-controls">
+                        <button id="clearLogsBtn" class="btn btn-small btn-secondary">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                        <button id="pauseLogsBtn" class="btn btn-small btn-secondary">
+                            <i class="fas fa-pause"></i> Pause
+                        </button>
+                        <label class="auto-scroll-toggle">
+                            <input type="checkbox" id="autoScroll" checked>
+                            <span>Auto-scroll</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="logs-container">
+                    <div id="logsOutput" class="logs-output"></div>
+                </div>
+                <div class="logs-info">
+                    <span id="logsCount">0 logs displayed</span>
+                    <span id="logsRate">0 logs/s</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <div class="card">
+                <h2><i class="fas fa-info-circle"></i> Log Format</h2>
+                <p>Generates standard HTTP access logs in the format:</p>
+                <code class="log-format">
+                    IP - - [timestamp] "METHOD /path HTTP/1.1" status size "referer" "user-agent" response_time req_id=id
+                </code>
+                <div class="format-details">
+                    <div class="format-item">
+                        <strong>Methods:</strong> GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS
+                    </div>
+                    <div class="format-item">
+                        <strong>Status Codes:</strong> 200, 201, 204, 400, 401, 403, 404, 422, 500, 502, 503
+                    </div>
+                    <div class="format-item">
+                        <strong>Response Times:</strong> 10-2010ms (randomly generated)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2024 Apps Log UI Tester - Built for testing log UI systems</p>
+    </footer>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
