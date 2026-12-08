@@ -6,7 +6,8 @@ A modern web application designed to simulate high logging throughput for testin
 
 - 🌐 **Modern Web Interface**: Beautiful, responsive browser-based UI with real-time controls
 - 🚀 **Configurable Log Rate**: Control how many log lines are generated per second (1-10,000+/s)
-- 📊 **Live Statistics**: Real-time monitoring of log generation rate, count, and duration
+- 🚦 **Configurable Severity Mix**: Set the percentage of ERROR and WARN logs; the remainder are INFO
+- 📊 **Live Statistics**: Real-time monitoring of log generation rate, count, duration, and severity breakdown
 - 🎯 **Quick Rate Presets**: One-click buttons for common rates (10/s, 100/s, 500/s, 1K/s, 5K/s)
 - 📝 **Realistic HTTP Logs**: Standard HTTP access log format with randomly generated data
 - 🎨 **Syntax Highlighting**: Color-coded log display with method and status code highlighting
@@ -14,7 +15,7 @@ A modern web application designed to simulate high logging throughput for testin
 - 🔄 **WebSocket Streaming**: Real-time log streaming with minimal latency
 - 📱 **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
 - 🎯 **Multiple HTTP Methods**: GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS
-- 🌐 **Diverse Status Codes**: 200, 201, 204, 400, 401, 403, 404, 422, 500, 502, 503
+- 🌐 **Diverse Status Codes**: INFO uses 2xx (200, 201, 204), WARN uses 4xx (400, 401, 403, 404, 422), ERROR uses 5xx (500, 502, 503)
 - 📱 **Realistic User Agents**: Various browser and mobile user agents
 - 🔗 **Dynamic Paths**: Random API endpoints with query parameters and IDs
 - ⏱️ **Response Times**: Random response times between 10-2010ms
@@ -48,14 +49,16 @@ http://localhost:3000
 
 3. Use the web interface to control log simulation:
    - **Set Rate**: Enter desired logs per second (1-10,000+)
+   - **Set Severity Mix**: Choose the percentage of ERROR and WARN logs (the rest become INFO)
    - **Quick Rates**: Click preset buttons for common rates
    - **Start/Stop**: Control log generation with large action buttons
    - **Live Logs**: View real-time logs with syntax highlighting
-   - **Statistics**: Monitor performance metrics in real-time
+   - **Statistics**: Monitor performance metrics and severity breakdown in real-time
 
 ### Web Interface Controls
 
 - **Rate Input**: Specify exact logs per second
+- **Error / Warning %**: Set the severity mix; both must be between 0 and 100 and cannot add up to more than 100
 - **Quick Rate Buttons**: 10/s, 100/s, 500/s, 1K/s, 5K/s presets
 - **Start Button**: Begin log generation
 - **Stop Button**: Stop log generation
@@ -73,7 +76,7 @@ http://localhost:3000
 The application generates logs in a standard HTTP access log format similar to Apache/Nginx:
 
 ```
-192.168.1.100 - - [2024-01-15T10:30:45.123Z] "GET /api/users/1234?page=1&limit=10 HTTP/1.1" 200 1024 "https://example.com/dashboard" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" 150ms req_id=abc123def456
+192.168.1.100 - - [2024-01-15T10:30:45.123Z] "GET /api/users/1234?page=1&limit=10 HTTP/1.1" 200 1024 "https://example.com/dashboard" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" 150ms req_id=abc123def456 level=INFO
 ```
 
 Each log line includes:
@@ -82,7 +85,8 @@ Each log line includes:
 - **Timestamp**: Current ISO timestamp
 - **HTTP Method**: Randomly selected from common HTTP methods
 - **Path**: Randomly generated API endpoints with optional query parameters
-- **Status Code**: Randomly selected HTTP status codes
+- **Level**: `INFO`, `WARN`, or `ERROR`, selected according to the configured percentages
+- **Status Code**: Chosen to match the level (2xx for INFO, 4xx for WARN, 5xx for ERROR)
 - **Response Size**: Random content length (100-5100 bytes)
 - **Referer**: Random referer URL or "-"
 - **User Agent**: Randomly selected from realistic user agents
@@ -114,8 +118,8 @@ Each log line includes:
 You can also control the application programmatically:
 
 ```bash
-# Start logging via API
-curl -X POST http://localhost:3000/api/start -H "Content-Type: application/json" -d '{"rate": 1000}'
+# Start logging via API (5% errors, 15% warnings, 80% info)
+curl -X POST http://localhost:3000/api/start -H "Content-Type: application/json" -d '{"rate": 1000, "errorRate": 5, "warningRate": 15}'
 
 # Stop logging via API
 curl -X POST http://localhost:3000/api/stop

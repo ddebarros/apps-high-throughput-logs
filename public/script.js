@@ -5,10 +5,17 @@ const socket = io();
 const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
 const logRateInput = document.getElementById("logRate");
+const errorRateInput = document.getElementById("errorRate");
+const warningRateInput = document.getElementById("warningRate");
+const levelHint = document.getElementById("levelHint");
 const logCountElement = document.getElementById("logCount");
 const actualRateElement = document.getElementById("actualRate");
 const targetRateElement = document.getElementById("targetRate");
 const durationElement = document.getElementById("duration");
+const errorCountElement = document.getElementById("errorCount");
+const errorLabelElement = document.getElementById("errorLabel");
+const warningCountElement = document.getElementById("warningCount");
+const warningLabelElement = document.getElementById("warningLabel");
 const statusDot = document.getElementById("statusDot");
 const statusText = document.getElementById("statusText");
 const logsOutput = document.getElementById("logsOutput");
@@ -50,6 +57,11 @@ function setupEventListeners() {
   clearLogsBtn.addEventListener("click", clearLogs);
   pauseLogsBtn.addEventListener("click", toggleLogPause);
 
+  // Level percentage hint
+  errorRateInput.addEventListener("input", updateLevelHint);
+  warningRateInput.addEventListener("input", updateLevelHint);
+  updateLevelHint();
+
   // Enter key on input
   logRateInput.addEventListener("keypress", (e) => {
     if (e.key === "Enter" && !isRunning) {
@@ -76,9 +88,17 @@ function setupEventListeners() {
 
 function startLogging() {
   const rate = parseInt(logRateInput.value);
+  const errorRate = parseFloat(errorRateInput.value);
+  const warningRate = parseFloat(warningRateInput.value);
 
   if (isNaN(rate) || rate <= 0) {
     showNotification("Please enter a valid rate (positive number)", "error");
+    return;
+  }
+
+  const levelError = validateLevelRates(errorRate, warningRate);
+  if (levelError) {
+    showNotification(levelError, "error");
     return;
   }
 
@@ -100,7 +120,7 @@ function startLogging() {
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ rate }),
+    body: JSON.stringify({ rate, errorRate, warningRate }),
   })
     .then((response) => response.json())
     .then((result) => {
@@ -140,6 +160,34 @@ function stopLogging() {
     });
 }
 
+function validateLevelRates(errorRate, warningRate) {
+  if (isNaN(errorRate) || errorRate < 0 || errorRate > 100) {
+    return "Error percentage must be between 0 and 100";
+  }
+  if (isNaN(warningRate) || warningRate < 0 || warningRate > 100) {
+    return "Warning percentage must be between 0 and 100";
+  }
+  if (errorRate + warningRate > 100) {
+    return "Error and warning percentages cannot add up to more than 100%";
+  }
+  return null;
+}
+
+function updateLevelHint() {
+  const errorRate = parseFloat(errorRateInput.value) || 0;
+  const warningRate = parseFloat(warningRateInput.value) || 0;
+  const infoRate = 100 - errorRate - warningRate;
+
+  if (infoRate < 0) {
+    levelHint.textContent = "Errors + warnings cannot exceed 100%";
+    levelHint.classList.add("invalid");
+    return;
+  }
+
+  levelHint.classList.remove("invalid");
+  levelHint.textContent = `INFO: ${Number(infoRate.toFixed(1))}% of logs`;
+}
+
 function updateStats(stats) {
   isRunning = stats.isRunning;
 
@@ -147,6 +195,8 @@ function updateStats(stats) {
   startBtn.disabled = isRunning;
   stopBtn.disabled = !isRunning;
   logRateInput.disabled = isRunning;
+  errorRateInput.disabled = isRunning;
+  warningRateInput.disabled = isRunning;
 
   // Update status indicator
   if (isRunning) {
@@ -162,6 +212,19 @@ function updateStats(stats) {
   actualRateElement.textContent = formatNumber(stats.actualRate);
   targetRateElement.textContent = formatNumber(stats.targetRate);
   durationElement.textContent = stats.duration;
+
+  // Update level breakdown
+  const levels = stats.levels || { info: 0, warning: 0, error: 0 };
+  const total = stats.logCount || 0;
+  const errorPercent =
+    total > 0 ? ((levels.error / total) * 100).toFixed(1) : "0.0";
+  const warningPercent =
+    total > 0 ? ((levels.warning / total) * 100).toFixed(1) : "0.0";
+
+  errorCountElement.textContent = formatNumber(levels.error);
+  errorLabelElement.textContent = `Errors (${errorPercent}%)`;
+  warningCountElement.textContent = formatNumber(levels.warning);
+  warningLabelElement.textContent = `Warnings (${warningPercent}%)`;
 }
 
 function handleNewLog(logData) {
@@ -171,7 +234,7 @@ function handleNewLog(logData) {
 
   // Create log entry element
   const logEntry = document.createElement("div");
-  logEntry.className = "log-entry new";
+  logEntry.className = `log-entry new level-${logData.level || "info"}`;
 
   // Add syntax highlighting
   const colorizedLog = colorizeLog(logData.raw);
@@ -233,6 +296,13 @@ function colorizeLog(logLine) {
     /\[([\d-T:.Z]+)\]/g,
     '<span style="color: #a0aec0;">[$1]</span>'
   );
+
+  // Colorize log level
+  const levelClass = { INFO: "info", WARN: "warning", ERROR: "error" };
+  escaped = escaped.replace(/level=(INFO|WARN|ERROR)/g, (match, level) => {
+    const cls = levelClass[level];
+    return `level=<span class="level-${cls}">${level}</span>`;
+  });
 
   // Colorize request IDs
   escaped = escaped.replace(

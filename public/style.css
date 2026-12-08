@@ -108,6 +108,68 @@ header p {
     gap: 15px;
 }
 
+/* Log level configuration */
+.level-inputs {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.level-input {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 140px;
+}
+
+.level-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: #4a5568;
+}
+
+.level-label-error i {
+    color: #e53e3e;
+}
+
+.level-label-warning i {
+    color: #dd6b20;
+}
+
+.level-input input {
+    padding: 10px 14px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.2s ease;
+    background: #f7fafc;
+}
+
+.level-input input:focus {
+    outline: none;
+    border-color: #667eea;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.level-input input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.level-hint {
+    font-size: 0.875rem;
+    color: #718096;
+    font-weight: 500;
+}
+
+.level-hint.invalid {
+    color: #e53e3e;
+}
+
 /* Buttons */
 .btn {
     padding: 12px 24px;
@@ -210,6 +272,24 @@ header p {
     font-size: 0.875rem;
     color: #718096;
     font-weight: 500;
+}
+
+.stat-item.stat-error {
+    background: linear-gradient(135deg, #fff5f5, #fed7d7);
+    border-color: #feb2b2;
+}
+
+.stat-item.stat-error .stat-value {
+    color: #c53030;
+}
+
+.stat-item.stat-warning {
+    background: linear-gradient(135deg, #fffaf0, #feebc8);
+    border-color: #fbd38d;
+}
+
+.stat-item.stat-warning .stat-value {
+    color: #c05621;
 }
 
 .status-indicator {
@@ -327,6 +407,18 @@ header p {
     background: rgba(72, 187, 120, 0.1);
     border-left: 3px solid #48bb78;
     padding-left: 12px;
+}
+
+.log-entry.level-warning {
+    background: rgba(246, 173, 85, 0.08);
+    border-left: 2px solid #f6ad55;
+    padding-left: 10px;
+}
+
+.log-entry.level-error {
+    background: rgba(252, 129, 129, 0.1);
+    border-left: 2px solid #fc8181;
+    padding-left: 10px;
 }
 
 @keyframes fadeIn {
@@ -450,6 +542,9 @@ footer {
 .logs-output .status-3xx { color: #63b3ed; }
 .logs-output .status-4xx { color: #f6ad55; }
 .logs-output .status-5xx { color: #fc8181; }
+.logs-output .level-info { color: #68d391; }
+.logs-output .level-warning { color: #f6ad55; font-weight: 600; }
+.logs-output .level-error { color: #fc8181; font-weight: 600; }
 
 /* Loading states */
 .loading {

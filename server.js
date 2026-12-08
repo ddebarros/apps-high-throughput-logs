@@ -13,9 +13,24 @@ class LogSimulator {
     this.currentRate = 0;
     this.io = null;
 
+    // Percentage of generated logs that should be errors / warnings.
+    // The remainder are info logs.
+    this.errorRate = 5;
+    this.warningRate = 15;
+
+    // Per-level counters
+    this.levelCounts = { info: 0, warning: 0, error: 0 };
+
+    // Level labels used in the raw log line
+    this.levelLabels = { info: "INFO", warning: "WARN", error: "ERROR" };
+
     // Sample data for generating realistic logs
     this.methods = ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"];
-    this.statusCodes = [200, 201, 204, 400, 401, 403, 404, 422, 500, 502, 503];
+    this.statusCodesByLevel = {
+      info: [200, 201, 204],
+      warning: [400, 401, 403, 404, 422],
+      error: [500, 502, 503],
+    };
     this.userAgents = [
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
@@ -100,8 +115,9 @@ class LogSimulator {
     const method =
       this.methods[Math.floor(Math.random() * this.methods.length)];
     const path = this.generateRandomPath();
-    const statusCode =
-      this.statusCodes[Math.floor(Math.random() * this.statusCodes.length)];
+    const level = this.determineLevel();
+    const statusPool = this.statusCodesByLevel[level];
+    const statusCode = statusPool[Math.floor(Math.random() * statusPool.length)];
     const responseTime = Math.floor(Math.random() * 2000) + 10; // 10-2010ms
     const ip = this.ips[Math.floor(Math.random() * this.ips.length)];
     const userAgent =
@@ -115,14 +131,17 @@ class LogSimulator {
     // Generate a unique request ID
     const requestId = this.generateRandomString(12);
 
-    // Standard HTTP access log format (similar to Apache/Nginx)
-    const logLine = `${ip} - - [${timestamp}] "${method} ${path} HTTP/1.1" ${statusCode} ${contentLength} ${referer} "${userAgent}" ${responseTime}ms req_id=${requestId}`;
+    this.levelCounts[level]++;
+
+    // Standard HTTP access log format (similar to Apache/Nginx) with a level tag
+    const logLine = `${ip} - - [${timestamp}] "${method} ${path} HTTP/1.1" ${statusCode} ${contentLength} ${referer} "${userAgent}" ${responseTime}ms req_id=${requestId} level=${this.levelLabels[level]}`;
 
     return {
       raw: logLine,
       timestamp,
       method,
       path,
+      level,
       statusCode,
       responseTime,
       ip,
@@ -130,19 +149,63 @@ class LogSimulator {
     };
   }
 
-  startLogging(ratePerSecond) {
+  determineLevel() {
+    const roll = Math.random() * 100;
+    if (roll < this.errorRate) {
+      return "error";
+    }
+    if (roll < this.errorRate + this.warningRate) {
+      return "warning";
+    }
+    return "info";
+  }
+
+  // Validates and normalizes level percentages. Returns null when valid.
+  validateLevelRates(errorRate, warningRate) {
+    const errors = parseFloat(errorRate);
+    const warnings = parseFloat(warningRate);
+
+    if (isNaN(errors) || errors < 0 || errors > 100) {
+      return "Error percentage must be between 0 and 100";
+    }
+    if (isNaN(warnings) || warnings < 0 || warnings > 100) {
+      return "Warning percentage must be between 0 and 100";
+    }
+    if (errors + warnings > 100) {
+      return "Error and warning percentages cannot add up to more than 100%";
+    }
+
+    return null;
+  }
+
+  startLogging(ratePerSecond, errorRate = this.errorRate, warningRate = this.warningRate) {
     if (this.isRunning) {
       console.log(chalk.yellow("Logging is already running. Stop it first."));
       return { success: false, message: "Logging is already running" };
+    }
+
+    if (isNaN(ratePerSecond) || ratePerSecond <= 0) {
+      return { success: false, message: "Rate must be a positive number" };
+    }
+
+    const levelError = this.validateLevelRates(errorRate, warningRate);
+    if (levelError) {
+      return { success: false, message: levelError };
     }
 
     this.isRunning = true;
     this.logCount = 0;
     this.startTime = Date.now();
     this.currentRate = ratePerSecond;
+    this.errorRate = parseFloat(errorRate);
+    this.warningRate = parseFloat(warningRate);
+    this.levelCounts = { info: 0, warning: 0, error: 0 };
 
     console.log(
-      chalk.green(`🚀 Starting log simulation at ${ratePerSecond} logs/second`)
+      chalk.green(
+        `🚀 Starting log simulation at ${ratePerSecond} logs/second ` +
+          `(${this.errorRate}% errors, ${this.warningRate}% warnings)`
+      )
     );
 
     // Calculate interval based on desired rate
@@ -194,6 +257,11 @@ class LogSimulator {
     const stats = this.getStats();
     console.log(chalk.red(`🛑 Stopped logging`));
     console.log(chalk.blue(`📊 Total logs generated: ${this.logCount}`));
+    console.log(
+      chalk.blue(
+        `   INFO: ${this.levelCounts.info}  WARN: ${this.levelCounts.warning}  ERROR: ${this.levelCounts.error}`
+      )
+    );
     console.log(chalk.blue(`⏱️  Duration: ${stats.duration} seconds`));
     console.log(chalk.blue(`📈 Average rate: ${stats.actualRate} logs/second`));
 
@@ -214,6 +282,9 @@ class LogSimulator {
         duration: 0,
         actualRate: 0,
         targetRate: 0,
+        levels: { info: 0, warning: 0, error: 0 },
+        errorRate: this.errorRate,
+        warningRate: this.warningRate,
       };
     }
 
@@ -226,6 +297,9 @@ class LogSimulator {
       duration: elapsed.toFixed(2),
       actualRate: parseFloat(actualRate),
       targetRate: this.currentRate,
+      levels: { ...this.levelCounts },
+      errorRate: this.errorRate,
+      warningRate: this.warningRate,
     };
   }
 }
@@ -249,7 +323,7 @@ app.get("/api/status", (req, res) => {
 });
 
 app.post("/api/start", (req, res) => {
-  const { rate } = req.body;
+  const { rate, errorRate, warningRate } = req.body;
   const rateNum = parseInt(rate);
 
   if (isNaN(rateNum) || rateNum <= 0) {
@@ -258,8 +332,8 @@ app.post("/api/start", (req, res) => {
       .json({ success: false, message: "Rate must be a positive number" });
   }
 
-  const result = simulator.startLogging(rateNum);
-  res.json(result);
+  const result = simulator.startLogging(rateNum, errorRate, warningRate);
+  res.status(result.success ? 200 : 400).json(result);
 });
 
 app.post("/api/stop", (req, res) => {
@@ -279,17 +353,10 @@ io.on("connection", (socket) => {
   });
 
   // Handle direct socket commands
-  socket.on("start", (data) => {
+  socket.on("start", (data = {}) => {
     const rate = parseInt(data.rate);
-    if (!isNaN(rate) && rate > 0) {
-      const result = simulator.startLogging(rate);
-      socket.emit("command-result", result);
-    } else {
-      socket.emit("command-result", {
-        success: false,
-        message: "Invalid rate",
-      });
-    }
+    const result = simulator.startLogging(rate, data.errorRate, data.warningRate);
+    socket.emit("command-result", result);
   });
 
   socket.on("stop", () => {

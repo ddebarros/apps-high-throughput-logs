@@ -23,6 +23,24 @@
                         <label for="logRate">Logs per second:</label>
                         <input type="number" id="logRate" min="1" max="10000" value="100" placeholder="Enter rate">
                     </div>
+                    <div class="input-group">
+                        <label>Log levels (% of total):</label>
+                        <div class="level-inputs">
+                            <div class="level-input">
+                                <label for="errorRate" class="level-label level-label-error">
+                                    <i class="fas fa-exclamation-circle"></i> Errors
+                                </label>
+                                <input type="number" id="errorRate" min="0" max="100" step="0.1" value="5">
+                            </div>
+                            <div class="level-input">
+                                <label for="warningRate" class="level-label level-label-warning">
+                                    <i class="fas fa-exclamation-triangle"></i> Warnings
+                                </label>
+                                <input type="number" id="warningRate" min="0" max="100" step="0.1" value="15">
+                            </div>
+                        </div>
+                        <div class="level-hint" id="levelHint">INFO: 80% of logs</div>
+                    </div>
                     <div class="button-group">
                         <button id="startBtn" class="btn btn-start">
                             <i class="fas fa-play"></i> Start
@@ -62,6 +80,14 @@
                     <div class="stat-item">
                         <div class="stat-value" id="duration">0</div>
                         <div class="stat-label">Duration (s)</div>
+                    </div>
+                    <div class="stat-item stat-error">
+                        <div class="stat-value" id="errorCount">0</div>
+                        <div class="stat-label" id="errorLabel">Errors (0%)</div>
+                    </div>
+                    <div class="stat-item stat-warning">
+                        <div class="stat-value" id="warningCount">0</div>
+                        <div class="stat-label" id="warningLabel">Warnings (0%)</div>
                     </div>
                 </div>
                 <div class="status-indicator">
@@ -103,11 +129,14 @@
                 <h2><i class="fas fa-info-circle"></i> Log Format</h2>
                 <p>Generates standard HTTP access logs in the format:</p>
                 <code class="log-format">
-                    IP - - [timestamp] "METHOD /path HTTP/1.1" status size "referer" "user-agent" response_time req_id=id
+                    IP - - [timestamp] "METHOD /path HTTP/1.1" status size "referer" "user-agent" response_time req_id=id level=LEVEL
                 </code>
                 <div class="format-details">
                     <div class="format-item">
                         <strong>Methods:</strong> GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS
+                    </div>
+                    <div class="format-item">
+                        <strong>Levels:</strong> INFO (2xx) &middot; WARN (4xx) &middot; ERROR (5xx), configured by percentage
                     </div>
                     <div class="format-item">
                         <strong>Status Codes:</strong> 200, 201, 204, 400, 401, 403, 404, 422, 500, 502, 503
